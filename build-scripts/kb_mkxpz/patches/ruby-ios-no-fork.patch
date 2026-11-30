@@ -1,0 +1,27 @@
+From: Runa iOS port
+Subject: Stub out fork/exec/spawn for iOS sandbox
+
+iOS app sandbox forbids fork() and exec(). Ruby's process.c references
+them; with ac_cv_func_fork=no configure doesn't compile the fork code,
+but some header guards still need this stub so link succeeds.
+
+This patch is a safety net — configure cache vars handle most cases.
+Apply only if the build fails with "fork undeclared" or similar.
+
+diff --git a/process.c b/process.c
+--- a/process.c
++++ b/process.c
+@@ -1,5 +1,14 @@
+ /* process.c */
++#ifdef __APPLE__
++#  include <TargetConditionals.h>
++#  if TARGET_OS_IPHONE
++/* iOS sandbox: stub dangerous process calls so the compiler is happy.
++   These stubs are never reached — mkxp-z does not call fork/exec. */
++#    ifndef HAVE_FORK
++#      define rb_f_fork rb_f_fork_not_supported
++#    endif
++#  endif
++#endif
+
+ #include "ruby/internal/config.h"
