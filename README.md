@@ -52,6 +52,8 @@ https://github.com/renpy/renpy-build.
 ## Versions
 
 Each App Store release is one commit, tagged with its version and build number
-(for example `v1.5.6+931`). The source of any other build we have distributed, including
-TestFlight builds, is available on request from kbsoft.support@gmail.com for at least three
-years after that build.
+(for example `v1.5.6+931`). For any other build we have distributed, including TestFlight
+builds, the same component source (the GPL and LGPL components listed above, with their
+build scripts) is available on request from kbsoft.support@gmail.com for at least three
+years after that build. The rest of Runa is not covered by these licences and is not
+published here.
