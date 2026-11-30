@@ -18,6 +18,26 @@ https://github.com/kcat/openal-soft, FluidLite at https://github.com/divideconce
 Runa's changes to mkxp-z are applied in place in `components/mkxpz`, so a diff against the
 upstream commit shows them.
 
+## Building for iOS
+
+On a Mac with Xcode, meson, ninja, cmake and Python 3:
+
+```
+cd build-scripts/kb_mkxpz
+mkdir -p downloads/ios-arm64
+cp -R ../../components/mkxpz     downloads/ios-arm64/mkxpz
+cp -R ../../components/openal    downloads/ios-arm64/openal
+cp -R ../../components/fluidlite downloads/ios-arm64/fluidlite
+git -C downloads/ios-arm64/mkxpz init -q   # marks the tree as present, so it is not re-cloned
+make all                                   # deps, Ruby, then libmkxpz.a
+```
+
+`make deps` fetches the permissively licensed dependencies (SDL2, Ruby, libpng, physfs and
+so on) from their upstream projects, as listed in `scripts/ios.make`. `make ruby` builds
+Ruby with the patches in `patches/`. `make mkxpz` runs `scripts/build-mkxpz.sh`, which
+generates the meson cross file, applies the iOS patches (the tree here already has them applied), and builds
+`build-ios-arm64/lib/libmkxpz.a`. The app links that library statically.
+
 ## Ren'Py runtime
 
 Builds with Ren'Py support link FFmpeg and FriBidi (LGPL-2.1-or-later) from the Ren'Py
