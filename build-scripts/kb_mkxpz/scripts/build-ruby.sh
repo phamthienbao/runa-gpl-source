@@ -458,6 +458,48 @@ else
     echo "── zlib + digest extensions linked into libruby-static.a ──"
 fi
 
+# ── ext/json (parser + generator), for mkxp-z patch #86 ────────────────────
+# A game that bundles Ruby's own json.rb (one game ships
+# `Ruby Library 3.0.0/`) requires json/ext/parser and json/ext/generator,
+# which mkxp-z's Windows Ruby has built in. binding-mri.cpp registers these
+# with ruby_init_ext, so they run only on that require. Init_parser and
+# Init_generator are renamed because the names are too generic to link
+# beside every other library in the app unprefixed.
+LIBRUBY_SYMS="$(nm "$LIBDIR/libruby-static.a" 2>/dev/null || true)"
+if [[ "$LIBRUBY_SYMS" == *" T _Init_json_ext_parser"* ]]; then
+    echo "── json extension already linked into libruby-static.a — skipping ──"
+else
+    echo "── Compiling ext/json (parser + generator) ──"
+    if [ ! -d "$INCLUDEDIR/ruby-arch/ruby" ]; then
+        echo "❌  $INCLUDEDIR/ruby-arch missing -- run a full build-ruby.sh first"
+        exit 1
+    fi
+    EXTOBJ_DIR="$RUBY_BUILD/.runa-ext-objs"
+    mkdir -p "$EXTOBJ_DIR"
+    cd "$EXTOBJ_DIR"
+
+    JSON_CC=(xcrun --sdk "$PLATFORM" clang)
+    JSON_COMMON=(
+        -I"$INCLUDEDIR/ruby-arch" -I"$RUBY_SRC/include" -I"$RUBY_SRC"
+        -I"$RUBY_SRC/ext/json/fbuffer"
+        -arch "$ARCH" -target "${ARCH}-apple-ios${MIN_IOS}" -isysroot "$SDKROOT"
+        -O2 -std=gnu99 -DRUBY_FUNCTION_NAME_STRING=__func__ -DRUBY_EXPORT
+        -DHAVE_RUBY_ENCODING_H -DHAVE_RB_ENC_RAISE -DHAVE_RB_ENC_INTERNED_STR
+    )
+    "${JSON_CC[@]}" "${JSON_COMMON[@]}" -I"$RUBY_SRC/ext/json/parser" \
+        -DInit_parser=Init_json_ext_parser \
+        -c "$RUBY_SRC/ext/json/parser/parser.c" -o json_parser.o
+    "${JSON_CC[@]}" "${JSON_COMMON[@]}" -I"$RUBY_SRC/ext/json/generator" \
+        -DJSON_GENERATOR -DInit_generator=Init_json_ext_generator \
+        -c "$RUBY_SRC/ext/json/generator/generator.c" -o json_generator.o
+
+    $AR -r "$LIBDIR/libruby-static.a" json_parser.o json_generator.o
+    $RANLIB "$LIBDIR/libruby-static.a" 2>/dev/null || echo "⚠️  ranlib failed on libruby-static.a -- archive symbol table may be stale"
+
+    cd "$RUBY_BUILD"
+    echo "── json extension linked into libruby-static.a ──"
+fi
+
 # ── Verify ───────────────────────────────────────────────────────────────────
 STATIC_LIB="$BUILD_PREFIX/lib/libruby-static.a"
 if [ -f "$STATIC_LIB" ]; then

@@ -242,10 +242,22 @@ void TexPool::release(TEXFBO &obj)
 
 	p->memSize = newMemSize;
 
+	/* Runa patch #87 (RUNA-807): a lores bitmap's TEXFBO carries
+	 * `selfHires`, a pointer into its companion Bitmap, which is deleted
+	 * with it. Kept here, the next Bitmap(w, h) of this size inherited the
+	 * dangling pointer: since patch #84 such a bitmap has no companion of its
+	 * own to overwrite it, so ensureHires' first copy read it as the source
+	 * scale and lost what was drawn before the first text (one game's
+	 * item popup bar and icon, from the second popup on). A pooled texture
+	 * belongs to no bitmap. TEXFBO equality is tex+fbo only, so the queue
+	 * and bucket lookups below are unaffected. */
+	TEXFBO pooled = obj;
+	pooled.selfHires = nullptr;
+
 	/* Retain object */
-	p->priorityQueue.push_front(obj);
+	p->priorityQueue.push_front(pooled);
 	CacheNode cnode;
-	cnode.obj = obj;
+	cnode.obj = pooled;
 	cnode.prioIter = p->priorityQueue.begin();
 	/* Runa patch #67 (RUNA-453) */
 	cnode.frame = p->curFrame;

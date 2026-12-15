@@ -1818,6 +1818,12 @@ void Init_digest(void);
 void Init_md5(void);
 void Init_sha1(void);
 void Init_sha2(void);
+/* Runa patch #86: ext/json, compiled by build-ruby.sh with Init_parser and
+ * Init_generator renamed. ruby_init_ext is exported by load.c but is in no
+ * public header. */
+void Init_json_ext_parser(void);
+void Init_json_ext_generator(void);
+void ruby_init_ext(const char *name, void (*init)(void));
 }
 
 static void mriBindingExecute() {
@@ -1858,6 +1864,14 @@ static void mriBindingExecute() {
     Init_sha1();
     Init_sha2();
     Init_zlib();
+    /* Runa patch #86: a game that bundles Ruby's own json.rb (one game
+     * ships `Ruby Library 3.0.0/`) requires json/ext/parser and
+     * json/ext/generator, which mkxp-z's Windows Ruby has built in. Registered,
+     * not called: Init_* runs only on that require, so no `JSON` constant
+     * exists before a game asks for one -- games that define their OWN JSON
+     * (RUNA-756) must still find the name free. */
+    ruby_init_ext("json/ext/parser.so", Init_json_ext_parser);
+    ruby_init_ext("json/ext/generator.so", Init_json_ext_generator);
 
     std::vector<const char*> rubyArgsC{"mkxp-z"};
     rubyArgsC.push_back("-e ");
