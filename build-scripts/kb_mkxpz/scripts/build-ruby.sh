@@ -233,6 +233,15 @@ python3 "$PATCH_DIR/ruby-cvar-toplevel.py" "$RUBY_SRC/vm_insnhelper.c"
 # SyntaxError in a folder-loaded file kills that game's whole launch.
 python3 "$PATCH_DIR/ruby-else-without-rescue.py" "$RUBY_SRC/parse.y"
 
+# Patch 6 (RUNA-768): a private Kernel method called WITH a receiver goes to
+# the receiver's own method_missing when the game wrote one. mkxp-z's fork
+# switches visibility off (`goto call_anyway` in vm_call_method), so one game's
+# `@popup_confirm_window.select(0)` ran IO.select instead of its window's
+# method_missing and the game closed.
+# Visibility stays off everywhere else; the gate, the uncached call site and
+# the Runa-file exclusion are explained in the patcher.
+python3 "$PATCH_DIR/ruby-private-to-method-missing.py" "$RUBY_SRC/vm_insnhelper.c"
+
 # Ensure the auxiliary files (config.guess, config.sub) that configure needs
 # are present in tool/. autoreconf --install installs them from automake.
 # This only needs to run once per clone; it's a no-op if already present.
